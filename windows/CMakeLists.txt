@@ -2,6 +2,10 @@ cmake_minimum_required(VERSION 3.15)
 set(PROJECT_NAME "flutter_pos_printer_platform")
 project(${PROJECT_NAME} LANGUAGES CXX)
 
+# Explicitly opt in to modern CMake behaviors to avoid warnings with recent
+# versions of CMake.
+cmake_policy(VERSION 3.14...3.25)
+
 # This value is used when generating builds using this plugin, so it must
 # not be changed
 set(PLUGIN_NAME "flutter_pos_printer_platform_image_3_sdt_plugin")
