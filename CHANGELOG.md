@@ -212,3 +212,7 @@
 ## 1.2.31
 
 - print label
+
+## 1.2.32
+
+- upgrade flutter
