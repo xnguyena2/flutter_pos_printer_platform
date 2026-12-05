@@ -160,8 +160,10 @@ final class BlePrinterManager: NSObject {
     // MARK: - Connect
 
     /// Connects to the printer with this identifier and finds its write characteristic.
-    /// Calls [completion] with true once data can be sent.
-    func connect(address: String, timeout: TimeInterval = 10, completion: @escaping (Bool) -> Void) {
+    /// Calls [completion] with true once data can be sent, or false after [timeout] seconds
+    /// (iOS itself never gives up on a printer that is switched off). Cheap printers connect
+    /// in 1–3 s, so 6 s is enough and keeps the wait short when the printer is off.
+    func connect(address: String, timeout: TimeInterval = 6, completion: @escaping (Bool) -> Void) {
         guard let id = UUID(uuidString: address) else {
             completion(false)
             return

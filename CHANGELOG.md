@@ -9,7 +9,8 @@
   - Writes are chunked (150 bytes) and paced (5 ms, plus CoreBluetooth flow control). `send` now
     completes with the real result once every byte was sent. Tunable with
     `BluetoothPrinterConnector.iosChunkSize` / `iosChunkDelayMs`.
-  - `connect` returns true once the printer can take data (it always returned false before).
+  - `connect` returns true once the printer can take data (it always returned false before), or false
+    after 6 s when the printer is off or out of range (`BluetoothPrinterConnector.iosConnectTimeoutSeconds`).
 - The `universal_ble` connector is removed, along with the `universal_ble` and `permission_handler`
   dependencies. `setForceUseOldBlueTooth` is kept for compatibility but no longer changes anything.
 
