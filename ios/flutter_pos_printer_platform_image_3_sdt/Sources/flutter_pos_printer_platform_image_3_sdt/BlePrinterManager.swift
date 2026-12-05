@@ -163,6 +163,9 @@ final class BlePrinterManager: NSObject {
     /// Calls [completion] with true once data can be sent, or false after [timeout] seconds
     /// (iOS itself never gives up on a printer that is switched off). Cheap printers connect
     /// in 1–3 s, so 6 s is enough and keeps the wait short when the printer is off.
+    ///
+    /// The link state event is always sent BEFORE [completion] runs, so a Dart caller that
+    /// checks the status right after `await connect()` already sees the new state.
     func connect(address: String, timeout: TimeInterval = 6, completion: @escaping (Bool) -> Void) {
         guard let id = UUID(uuidString: address) else {
             completion(false)
@@ -175,8 +178,8 @@ final class BlePrinterManager: NSObject {
                 return
             }
             if let p = self.peripheral, p.identifier == id, self.isReady {
-                completion(true)
                 self.setLinkState(.connected)
+                completion(true)
                 return
             }
             // A different printer, or a half-open link: start over.
@@ -185,8 +188,8 @@ final class BlePrinterManager: NSObject {
             guard let target = self.discovered[id]
                 ?? central.retrievePeripherals(withIdentifiers: [id]).first
             else {
-                completion(false)
                 self.setLinkState(.none)
+                completion(false)
                 return
             }
 
@@ -227,15 +230,12 @@ final class BlePrinterManager: NSObject {
         completion?(false)
     }
 
-    /// Cancels the connection and fails any pending write.
+    /// Cancels the connection, then fails a pending connect and any pending write.
     private func closeLink(notify: Bool) {
         connectTimeout?.cancel()
         connectTimeout = nil
-        if let pending = connectCompletion {
-            connectCompletion = nil
-            pending(false)
-        }
-        failAllWrites()
+        let pendingConnect = connectCompletion
+        connectCompletion = nil
         if let p = peripheral {
             p.delegate = nil
             if p.state == .connected || p.state == .connecting {
@@ -245,9 +245,12 @@ final class BlePrinterManager: NSObject {
         peripheral = nil
         writeCharacteristic = nil
         servicesLeft = 0
+        // State first, then the `false` answers (same order as everywhere else).
         if notify || linkState != .none {
             setLinkState(.none)
         }
+        pendingConnect?(false)
+        failAllWrites()
     }
 
     private func setLinkState(_ state: LinkState) {

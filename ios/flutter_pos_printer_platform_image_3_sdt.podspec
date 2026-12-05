@@ -4,7 +4,7 @@
 #
 Pod::Spec.new do |s|
   s.name             = 'flutter_pos_printer_platform_image_3_sdt'
-  s.version          = '1.3.0'
+  s.version          = '1.3.1'
   s.summary          = 'ESC/POS printing over Bluetooth LE, TCP and USB.'
   s.description      = <<-DESC
 ESC/POS printing over Bluetooth LE, TCP and USB. The iOS Bluetooth LE transport is plain CoreBluetooth.

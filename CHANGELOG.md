@@ -1,3 +1,9 @@
+## 1.3.1
+
+- iOS: the Bluetooth link state (`stateBluetooth` / `currentStatusBT`) is now always sent before
+  `connect()` returns, also when the printer was already connected or could not be found. A caller
+  that checks the status right after `await connect()` no longer sees a stale "connecting" state.
+
 ## 1.3.0
 
 - iOS: Bluetooth LE transport rewritten in Swift on CoreBluetooth. The closed libGSDK library is removed.
