@@ -3,8 +3,6 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
-  permission_handler_windows
-  universal_ble
   flutter_pos_printer_platform_image_3_sdt
 )
 

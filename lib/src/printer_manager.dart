@@ -1,13 +1,15 @@
 import 'dart:io';
 
 import 'package:flutter_pos_printer_platform_image_3_sdt/flutter_pos_printer_platform_image_3_sdt.dart';
-import 'package:flutter_pos_printer_platform_image_3_sdt/src/connectors/bluetooth_universal.dart';
 
 enum PrinterType { bluetooth, usb, network }
 
 class PrinterManager {
-  final bluetoothPrinterConnector = BluetoothPrinterUniversalConnector.instance;
-  final bluetoothPrinterOldConnector = BluetoothPrinterConnector.instance;
+  /// Bluetooth on Android (classic/BLE, native) and iOS (BLE, CoreBluetooth).
+  final bluetoothPrinterConnector = BluetoothPrinterConnector.instance;
+
+  /// Same connector as [bluetoothPrinterConnector]; kept for existing callers.
+  BluetoothPrinterConnector get bluetoothPrinterOldConnector => bluetoothPrinterConnector;
   final tcpPrinterConnector = TcpPrinterConnector.instance;
   final usbPrinterConnector = UsbPrinterConnector.instance;
 
@@ -24,9 +26,6 @@ class PrinterManager {
   }) {
     if (type == PrinterType.bluetooth &&
         (Platform.isIOS || Platform.isAndroid)) {
-      if (isForceUseOldBlueTooth || Platform.isAndroid) {
-        return bluetoothPrinterOldConnector.discovery(isBle: isBle);
-      }
       return bluetoothPrinterConnector.discovery(isBle: isBle);
     } else if (type == PrinterType.usb &&
         (Platform.isAndroid || Platform.isWindows)) {
@@ -43,11 +42,6 @@ class PrinterManager {
     if (type == PrinterType.bluetooth &&
         (Platform.isIOS || Platform.isAndroid)) {
       try {
-        if (isForceUseOldBlueTooth || Platform.isAndroid) {
-          return await bluetoothPrinterOldConnector.connect(
-            model as BluetoothPrinterInput,
-          );
-        }
         return await bluetoothPrinterConnector.connect(
           model as BluetoothPrinterInput,
         );
@@ -73,9 +67,6 @@ class PrinterManager {
   Future<bool> disconnect({required PrinterType type, int? delayMs}) async {
     if (type == PrinterType.bluetooth &&
         (Platform.isIOS || Platform.isAndroid)) {
-      if (isForceUseOldBlueTooth || Platform.isAndroid) {
-        return bluetoothPrinterOldConnector.disconnect();
-      }
       return await bluetoothPrinterConnector.disconnect();
     } else if (type == PrinterType.usb &&
         (Platform.isAndroid || Platform.isWindows)) {
@@ -91,9 +82,6 @@ class PrinterManager {
   }) async {
     if (type == PrinterType.bluetooth &&
         (Platform.isIOS || Platform.isAndroid)) {
-      if (isForceUseOldBlueTooth || Platform.isAndroid) {
-        return await bluetoothPrinterOldConnector.send(bytes);
-      }
       return await bluetoothPrinterConnector.send(bytes);
     } else if (type == PrinterType.usb &&
         (Platform.isAndroid || Platform.isWindows)) {
@@ -104,19 +92,17 @@ class PrinterManager {
   }
 
   Stream<BTStatus> get stateBluetooth =>
-      isForceUseOldBlueTooth || Platform.isAndroid
-      ? bluetoothPrinterOldConnector.currentStatus.cast<BTStatus>()
-      : bluetoothPrinterConnector.currentStatus.cast<BTStatus>();
+      bluetoothPrinterConnector.currentStatus.cast<BTStatus>();
 
   Stream<USBStatus> get stateUSB =>
       usbPrinterConnector.currentStatus.cast<USBStatus>();
 
-  BTStatus get currentStatusBT => isForceUseOldBlueTooth || Platform.isAndroid
-      ? bluetoothPrinterOldConnector.status
-      : bluetoothPrinterConnector.status;
+  BTStatus get currentStatusBT => bluetoothPrinterConnector.status;
 
   USBStatus get currentStatusUSB => usbPrinterConnector.status;
 
+  /// No longer changes anything: Android and iOS each have a single Bluetooth transport.
+  /// Kept so existing apps keep compiling.
   bool isForceUseOldBlueTooth = true;
 
   set setForceUseOldBlueTooth(bool value) => isForceUseOldBlueTooth = value;

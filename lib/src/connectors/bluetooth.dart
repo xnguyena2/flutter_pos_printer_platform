@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_pos_printer_platform_image_3_sdt/discovery.dart';
@@ -96,6 +97,12 @@ class BluetoothPrinterConnector
   String address = "";
   String? name = "";
   bool isBle = false;
+
+  /// iOS only: largest BLE write in bytes (default 150). Lower it for printers that drop data.
+  static int? iosChunkSize;
+
+  /// iOS only: pause between BLE writes in milliseconds (default 5). Raise it for slow printers.
+  static int? iosChunkDelayMs;
   BTStatus _status = BTStatus.none;
   BTStatus get status => _status;
 
@@ -225,7 +232,8 @@ class BluetoothPrinterConnector
         "name": model?.name ?? name,
         "address": model?.address ?? address,
       };
-      return await iosChannel.invokeMethod('connect', params);
+      // True once the printer is connected and its write characteristic was found.
+      return await iosChannel.invokeMethod<bool>('connect', params) ?? false;
     }
     return false;
   }
@@ -266,11 +274,14 @@ class BluetoothPrinterConnector
         Map<String, dynamic> params = {"bytes": bytes};
         return await flutterPrinterChannel.invokeMethod('sendDataByte', params);
       } else if (Platform.isIOS) {
-        Map<String, Object> args = Map();
-        args['bytes'] = bytes;
-        args['length'] = bytes.length;
-        iosChannel.invokeMethod('writeData', args);
-        return await Future.value(true);
+        final args = <String, Object>{
+          'bytes': Uint8List.fromList(bytes),
+          'length': bytes.length,
+          'chunkSize': ?iosChunkSize,
+          'chunkDelayMs': ?iosChunkDelayMs,
+        };
+        // Completes once every chunk was handed to the printer.
+        return await iosChannel.invokeMethod<bool>('writeData', args) ?? false;
       } else {
         return false;
       }

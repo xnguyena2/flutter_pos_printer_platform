@@ -1,3 +1,18 @@
+## 1.3.0
+
+- iOS: Bluetooth LE transport rewritten in Swift on CoreBluetooth. The closed libGSDK library is removed.
+  - No CoreBluetooth state restoration, so apps no longer need the `bluetooth-central` background mode
+    (it was required before or the app crashed when scanning).
+  - A saved printer reconnects after the app restarts, without scanning first.
+  - Finds the write characteristic of common ESC/POS printers (ISSC 49535343, E7810A71, 18F0/2AF1,
+    FFE0/FFE1, FF00/FF02, FFF0/FFF2), falling back to any writable characteristic.
+  - Writes are chunked (150 bytes) and paced (5 ms, plus CoreBluetooth flow control). `send` now
+    completes with the real result once every byte was sent. Tunable with
+    `BluetoothPrinterConnector.iosChunkSize` / `iosChunkDelayMs`.
+  - `connect` returns true once the printer can take data (it always returned false before).
+- The `universal_ble` connector is removed, along with the `universal_ble` and `permission_handler`
+  dependencies. `setForceUseOldBlueTooth` is kept for compatibility but no longer changes anything.
+
 ## 1.1.0
 
 - Toast msgs english locale default
