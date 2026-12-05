@@ -8,7 +8,7 @@ let NAMESPACE = "flutter_pos_printer_platform"
 ///
 /// Method channel `flutter_pos_printer_platform/methods`:
 /// - `startScan` / `stopScan`: printers are reported back with `ScanResult {address, name, type}`.
-/// - `connect {address, name}` → `true` once the printer can take data.
+/// - `connect {address, name, timeout?}` → `true` once the printer can take data (timeout in s, default 6).
 /// - `writeData {bytes, length?, chunkSize?, chunkDelayMs?}` → `true` once every byte was sent.
 /// - `disconnect`, `destroy`, `state`, `isAvailable`, `isOn`, `isConnected`.
 ///
@@ -85,7 +85,8 @@ public class FlutterPosPrinterPlatformPlugin: NSObject, FlutterPlugin {
                 result(FlutterError(code: "INVALID_ARGS", message: "Missing address argument", details: nil))
                 return
             }
-            ble.connect(address: address) { ok in
+            let timeout = (args?["timeout"] as? NSNumber)?.doubleValue ?? 6
+            ble.connect(address: address, timeout: max(1, timeout)) { ok in
                 result(ok)
             }
 

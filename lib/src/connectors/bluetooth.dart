@@ -98,6 +98,9 @@ class BluetoothPrinterConnector
   String? name = "";
   bool isBle = false;
 
+  /// iOS only: seconds to wait for the printer to connect (default 6).
+  static int? iosConnectTimeoutSeconds;
+
   /// iOS only: largest BLE write in bytes (default 150). Lower it for printers that drop data.
   static int? iosChunkSize;
 
@@ -231,6 +234,7 @@ class BluetoothPrinterConnector
       Map<String, dynamic> params = {
         "name": model?.name ?? name,
         "address": model?.address ?? address,
+        "timeout": ?iosConnectTimeoutSeconds,
       };
       // True once the printer is connected and its write characteristic was found.
       return await iosChannel.invokeMethod<bool>('connect', params) ?? false;
